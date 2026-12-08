@@ -70,7 +70,7 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
       builder: (c) => AlertDialog(
         title: const Text('Cancel this order?'),
         content: const Text(
-          'You can cancel until the restaurant starts preparing your food.',
+          "This order hasn't been paid yet, so the restaurant hasn't received it. It will stay in your history as cancelled.",
         ),
         actions: [
           TextButton(

@@ -1,0 +1,429 @@
+// QuickBite relational model (MySQL 8.4).
+// Money is stored as DECIMAL(10,2) and calculated in integer minor units (kobo) in code.
+// Timestamps are stored in UTC (Prisma's DateTime is UTC on MySQL).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Customers and sessions
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String         @id @default(cuid())
+  name          String         @db.VarChar(80)
+  email         String         @unique @db.VarChar(254)
+  passwordHash  String         @map("password_hash") @db.VarChar(255)
+  phone         String?        @db.VarChar(20)
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  sessions      Session[]
+  addresses     Address[]
+  favourites    Favourite[]
+  cart          Cart?
+  orders        Order[]
+  notifications Notification[]
+
+  @@map("users")
+}
+
+/// One signed-in device. Tokens are random and only their SHA-256 hashes are stored.
+/// The refresh token rotates on every use; presenting a superseded refresh token revokes the session.
+model Session {
+  id                  String    @id @default(cuid())
+  userId              String    @map("user_id")
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessTokenHash     String    @unique @map("access_token_hash") @db.Char(64)
+  accessExpiresAt     DateTime  @map("access_expires_at")
+  refreshTokenHash    String    @unique @map("refresh_token_hash") @db.Char(64)
+  previousRefreshHash String?   @unique @map("previous_refresh_hash") @db.Char(64)
+  refreshExpiresAt    DateTime  @map("refresh_expires_at")
+  revokedAt           DateTime? @map("revoked_at")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  lastUsedAt          DateTime  @default(now()) @map("last_used_at")
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Address {
+  id           String   @id @default(cuid())
+  userId       String   @map("user_id")
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label        String   @db.VarChar(40)
+  recipient    String   @db.VarChar(80)
+  phone        String   @db.VarChar(20)
+  addressLine  String   @map("address_line") @db.VarChar(200)
+  city         String   @db.VarChar(80)
+  instructions String?  @db.VarChar(280)
+  isDefault    Boolean  @default(false) @map("is_default")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+// ---------------------------------------------------------------------------
+// Restaurants and menus
+// ---------------------------------------------------------------------------
+
+model Cuisine {
+  id          String              @id @default(cuid())
+  slug        String              @unique @db.VarChar(40)
+  name        String              @db.VarChar(40)
+  sortOrder   Int                 @default(0) @map("sort_order")
+  restaurants RestaurantCuisine[]
+
+  @@map("cuisines")
+}
+
+enum ServiceStatus {
+  open
+  busy
+  closed
+}
+
+model Restaurant {
+  id              String              @id @default(cuid())
+  slug            String              @unique @db.VarChar(60)
+  name            String              @db.VarChar(80)
+  description     String              @db.VarChar(400)
+  imageUrl        String              @map("image_url") @db.VarChar(300)
+  active          Boolean             @default(true)
+  serviceStatus   ServiceStatus       @default(open) @map("service_status")
+  deliveryFee     Decimal             @map("delivery_fee") @db.Decimal(10, 2)
+  minOrder        Decimal             @default(0) @map("min_order") @db.Decimal(10, 2)
+  /// Configured preparation-plus-delivery window shown to customers as an estimate, not a promise.
+  etaMinMinutes   Int                 @map("eta_min_minutes")
+  etaMaxMinutes   Int                 @map("eta_max_minutes")
+  area            String              @db.VarChar(80)
+  featured        Boolean             @default(false)
+  sortOrder       Int                 @default(0) @map("sort_order")
+  createdAt       DateTime            @default(now()) @map("created_at")
+  updatedAt       DateTime            @updatedAt @map("updated_at")
+  cuisines        RestaurantCuisine[]
+  categories      MenuCategory[]
+  items           MenuItem[]
+  carts           Cart[]
+  orders          Order[]
+
+  @@index([active, sortOrder])
+  @@map("restaurants")
+}
+
+model RestaurantCuisine {
+  restaurantId String     @map("restaurant_id")
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  cuisineId    String     @map("cuisine_id")
+  cuisine      Cuisine    @relation(fields: [cuisineId], references: [id], onDelete: Cascade)
+
+  @@id([restaurantId, cuisineId])
+  @@index([cuisineId])
+  @@map("restaurant_cuisines")
+}
+
+model MenuCategory {
+  id           String     @id @default(cuid())
+  restaurantId String     @map("restaurant_id")
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name         String     @db.VarChar(60)
+  sortOrder    Int        @default(0) @map("sort_order")
+  active       Boolean    @default(true)
+  items        MenuItem[]
+
+  @@index([restaurantId, sortOrder])
+  @@map("menu_categories")
+}
+
+model MenuItem {
+  id           String        @id @default(cuid())
+  restaurantId String        @map("restaurant_id")
+  restaurant   Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  categoryId   String        @map("category_id")
+  category     MenuCategory  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name         String        @db.VarChar(80)
+  description  String        @db.VarChar(400)
+  imageUrl     String        @map("image_url") @db.VarChar(300)
+  price        Decimal       @db.Decimal(10, 2)
+  available    Boolean       @default(true)
+  popular      Boolean       @default(false)
+  sortOrder    Int           @default(0) @map("sort_order")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  optionGroups OptionGroup[]
+  cartItems    CartItem[]
+  orderItems   OrderItem[]
+
+  @@index([restaurantId, categoryId, sortOrder])
+  @@index([popular])
+  @@map("menu_items")
+}
+
+enum SelectionType {
+  single
+  multiple
+}
+
+model OptionGroup {
+  id          String         @id @default(cuid())
+  menuItemId  String         @map("menu_item_id")
+  menuItem    MenuItem       @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  name        String         @db.VarChar(60)
+  selectionType SelectionType @map("selection_type")
+  required    Boolean        @default(false)
+  minChoices  Int            @default(0) @map("min_choices")
+  maxChoices  Int            @default(1) @map("max_choices")
+  sortOrder   Int            @default(0) @map("sort_order")
+  choices     OptionChoice[]
+
+  @@index([menuItemId])
+  @@map("option_groups")
+}
+
+model OptionChoice {
+  id            String      @id @default(cuid())
+  optionGroupId String      @map("option_group_id")
+  optionGroup   OptionGroup @relation(fields: [optionGroupId], references: [id], onDelete: Cascade)
+  name          String      @db.VarChar(60)
+  priceDelta    Decimal     @default(0) @map("price_delta") @db.Decimal(10, 2)
+  available     Boolean     @default(true)
+  isDefault     Boolean     @default(false) @map("is_default")
+  sortOrder     Int         @default(0) @map("sort_order")
+
+  @@index([optionGroupId])
+  @@map("option_choices")
+}
+
+// ---------------------------------------------------------------------------
+// Favourites and cart
+// ---------------------------------------------------------------------------
+
+enum FavouriteType {
+  restaurant
+  menu_item
+}
+
+model Favourite {
+  id         String        @id @default(cuid())
+  userId     String        @map("user_id")
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetType FavouriteType @map("target_type")
+  targetId   String        @map("target_id") @db.VarChar(30)
+  createdAt  DateTime      @default(now()) @map("created_at")
+
+  @@unique([userId, targetType, targetId])
+  @@map("favourites")
+}
+
+/// Server copy of a signed-in customer's cart (single restaurant per cart).
+model Cart {
+  id           String      @id @default(cuid())
+  userId       String      @unique @map("user_id")
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurantId String?     @map("restaurant_id")
+  restaurant   Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+  items        CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id         String   @id @default(cuid())
+  cartId     String   @map("cart_id")
+  cart       Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  menuItemId String   @map("menu_item_id")
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  quantity   Int
+  /// Selected option choice ids, sorted, as a JSON array of strings.
+  choiceIds  Json     @map("choice_ids")
+  note       String?  @db.VarChar(140)
+  sortOrder  Int      @default(0) @map("sort_order")
+
+  @@index([cartId])
+  @@map("cart_items")
+}
+
+// ---------------------------------------------------------------------------
+// Promotions (deliberately small: one code type, server-validated)
+// ---------------------------------------------------------------------------
+
+model PromoCode {
+  id             String    @id @default(cuid())
+  code           String    @unique @db.VarChar(20)
+  description    String    @db.VarChar(120)
+  /// Percentage in basis points (1000 = 10%).
+  percentOffBps  Int       @map("percent_off_bps")
+  maxDiscount    Decimal   @map("max_discount") @db.Decimal(10, 2)
+  minSubtotal    Decimal   @map("min_subtotal") @db.Decimal(10, 2)
+  active         Boolean   @default(true)
+  expiresAt      DateTime? @map("expires_at")
+
+  @@map("promo_codes")
+}
+
+// ---------------------------------------------------------------------------
+// Orders, payments and notifications
+// ---------------------------------------------------------------------------
+
+enum OrderStatus {
+  pending_payment
+  confirmed
+  accepted
+  preparing
+  ready_for_pickup
+  out_for_delivery
+  delivered
+  cancelled
+  payment_failed
+}
+
+enum StatusActor {
+  customer
+  system
+  payment_provider
+  restaurant
+}
+
+model Order {
+  id                   String               @id @default(cuid())
+  userId               String               @map("user_id")
+  user                 User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurantId         String               @map("restaurant_id")
+  restaurant           Restaurant           @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  reference            String               @unique @db.VarChar(20)
+  status               OrderStatus          @default(pending_payment)
+  currency             String               @db.Char(3)
+  subtotal             Decimal              @db.Decimal(10, 2)
+  deliveryFee          Decimal              @map("delivery_fee") @db.Decimal(10, 2)
+  serviceFee           Decimal              @map("service_fee") @db.Decimal(10, 2)
+  discount             Decimal              @db.Decimal(10, 2)
+  tax                  Decimal              @db.Decimal(10, 2)
+  total                Decimal              @db.Decimal(10, 2)
+  promoCode            String?              @map("promo_code") @db.VarChar(20)
+  /// Recipient, phone and address copied at checkout so history survives address edits.
+  addressSnapshot      Json                 @map("address_snapshot")
+  deliveryInstructions String?              @map("delivery_instructions") @db.VarChar(280)
+  /// Client-generated key that makes order submission safe to retry.
+  idempotencyKey       String               @map("idempotency_key") @db.VarChar(64)
+  statusChangedAt      DateTime             @default(now()) @map("status_changed_at")
+  createdAt            DateTime             @default(now()) @map("created_at")
+  updatedAt            DateTime             @updatedAt @map("updated_at")
+  items                OrderItem[]
+  history              OrderStatusHistory[]
+  payments             Payment[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([status, statusChangedAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id         String    @id @default(cuid())
+  orderId    String    @map("order_id")
+  order      Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId String?   @map("menu_item_id")
+  menuItem   MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  name       String    @db.VarChar(80)
+  imageUrl   String    @map("image_url") @db.VarChar(300)
+  /// Base price plus selected option deltas, per unit, at the time of ordering.
+  unitPrice  Decimal   @map("unit_price") @db.Decimal(10, 2)
+  quantity   Int
+  /// [{ group, choice, priceDelta }] copied from the menu at checkout.
+  options    Json
+  note       String?   @db.VarChar(140)
+  lineTotal  Decimal   @map("line_total") @db.Decimal(10, 2)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id         String       @id @default(cuid())
+  orderId    String       @map("order_id")
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus OrderStatus? @map("from_status")
+  toStatus   OrderStatus  @map("to_status")
+  actor      StatusActor
+  note       String?      @db.VarChar(200)
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  @@index([orderId, createdAt])
+  @@map("order_status_history")
+}
+
+enum PaymentStatus {
+  initialized
+  succeeded
+  failed
+  cancelled
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  orderId       String        @map("order_id")
+  order         Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider      String        @db.VarChar(20)
+  reference     String        @unique @db.VarChar(40)
+  amount        Decimal       @db.Decimal(10, 2)
+  currency      String        @db.Char(3)
+  status        PaymentStatus @default(initialized)
+  failureReason String?       @map("failure_reason") @db.VarChar(200)
+  verifiedAt    DateTime?     @map("verified_at")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+/// Webhook events already processed, so a replayed delivery has no further effect.
+model PaymentEvent {
+  id          String   @id @default(cuid())
+  provider    String   @db.VarChar(20)
+  eventId     String   @map("event_id") @db.VarChar(80)
+  type        String   @db.VarChar(40)
+  reference   String   @db.VarChar(40)
+  receivedAt  DateTime @default(now()) @map("received_at")
+
+  @@unique([provider, eventId])
+  @@map("payment_events")
+}
+
+/// The simulated provider's own ledger. It stands in for the provider's servers so that
+/// verification reads provider-side state rather than our own payment row.
+model DemoTransaction {
+  reference String   @id @db.VarChar(40)
+  amount    Decimal  @db.Decimal(10, 2)
+  currency  String   @db.Char(3)
+  outcome   String?  @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("demo_transactions")
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId   String?   @map("order_id")
+  type      String    @db.VarChar(40)
+  title     String    @db.VarChar(80)
+  body      String    @db.VarChar(200)
+  /// Prevents duplicates when the same status event is replayed.
+  dedupeKey String    @unique @map("dedupe_key") @db.VarChar(120)
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("notifications")
+}

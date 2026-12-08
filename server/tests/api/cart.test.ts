@@ -1,7 +1,8 @@
+import request from 'supertest';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '../../src/lib/prisma';
 import { createCatalogue, type Catalogue } from '../fixtures';
-import { newCustomer, resetDb, type Session } from '../helpers';
+import { API, app, newCustomer, resetDb, type Session } from '../helpers';
 
 describe('cart', () => {
   let cat: Catalogue;
@@ -158,5 +159,20 @@ describe('cart', () => {
     expect((await bob.get('/cart')).body.data.items).toEqual([]);
     expect((await alice.del('/cart')).status).toBe(204);
     expect((await alice.get('/cart')).body.data.items).toEqual([]);
+  });
+
+  it('quotes a guest cart without signing in or saving anything', async () => {
+    const res = await request(app)
+      .post(`${API}/cart/quote`)
+      .send({ restaurantId: cat.kitchen.id, items: [jollofLine([cat.choices.turkey], 2)], promoCode: 'WELCOME10' });
+    expect(res.status).toBe(200);
+    // 6000 x 2 = 12000; discount 1200 -> 10800; service 540; VAT 810; delivery 1000
+    expect(res.body.data.quote).toMatchObject({ subtotal: '12000.00', discount: '1200.00', total: '13150.00' });
+    expect(await prisma.cart.count()).toBe(0);
+
+    const mismatch = await request(app)
+      .post(`${API}/cart/quote`)
+      .send({ restaurantId: cat.kitchen.id, items: [{ menuItemId: cat.burger.id, quantity: 1 }] });
+    expect(mismatch.status).toBe(409);
   });
 });

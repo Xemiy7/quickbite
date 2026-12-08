@@ -14,7 +14,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { apiLimiter } from './middleware/rateLimit';
 import { addressesRouter } from './modules/addresses/addresses.routes';
 import { authRouter } from './modules/auth/auth.routes';
-import { cartRouter } from './modules/cart/cart.routes';
+import { cartRouter, quoteRouter } from './modules/cart/cart.routes';
 import { catalogRouter } from './modules/catalog/catalog.routes';
 import { favouritesRouter } from './modules/favourites/favourites.routes';
 import { notificationsRouter } from './modules/notifications/notifications.routes';
@@ -91,6 +91,7 @@ export function createApp() {
   api.use('/', catalogRouter);
   api.use('/favourites', authenticate, favouritesRouter);
   api.use('/addresses', authenticate, addressesRouter);
+  api.use('/cart/quote', quoteRouter);
   api.use('/cart', authenticate, cartRouter);
   api.use('/orders', authenticate, ordersRouter);
   api.use('/payments', paymentsRouter);

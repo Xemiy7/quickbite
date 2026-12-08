@@ -95,9 +95,9 @@ cartRouter.get('/', async (req, res) => {
  * Replaces the saved cart with the app's copy (sync). All lines must come from one restaurant;
  * switching restaurants is an explicit client action that sends a cart with only the new items.
  */
-cartRouter.put('/', async (req, res) => {
-  const userId = req.auth!.user.id;
-  const input = parse(putSchema, req.body);
+/** Validates a cart body: limits, one restaurant, and drops items that no longer exist. */
+async function parseCartBody(body: unknown) {
+  const input = parse(putSchema, body);
   const totalQuantity = input.items.reduce((n, l) => n + l.quantity, 0);
   if (totalQuantity > CART_LIMITS.maxCartItems) {
     throw badRequest(`A cart can hold up to ${CART_LIMITS.maxCartItems} items.`);
@@ -121,11 +121,24 @@ cartRouter.put('/', async (req, res) => {
     const known = new Set(found.map((i) => i.id));
     input.items = input.items.filter((l) => known.has(l.menuItemId));
   }
+  return input;
+}
 
-  await saveCart(userId, input.restaurantId, input.items);
+cartRouter.put('/', async (req, res) => {
+  const input = await parseCartBody(req.body);
+  await saveCart(req.auth!.user.id, input.restaurantId, input.items);
   res.json({ data: basketDto(await priceBasket(input.restaurantId, input.items, input.promoCode)) });
 });
 
+/**
+ * Public: prices a cart without saving it, so guests see server-calculated totals before they
+ * sign in. Same validation and pricing as the saved cart.
+ */
+export const quoteRouter = Router();
+quoteRouter.post('/', async (req, res) => {
+  const input = await parseCartBody(req.body);
+  res.json({ data: basketDto(await priceBasket(input.restaurantId, input.items, input.promoCode)) });
+});
 cartRouter.delete('/', async (req, res) => {
   await saveCart(req.auth!.user.id, null, []);
   res.status(204).end();

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/money.dart';
+import '../../../core/layout/adaptive.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/motion/motion_widgets.dart';
 import '../../../core/theme/tokens.dart';
@@ -75,11 +76,13 @@ class CartScreen extends ConsumerWidget {
               color: QbColors.tangerineDeep,
               onRefresh: controller.refresh,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  QbSpace.page,
-                  QbSpace.sm,
-                  QbSpace.page,
-                  QbSpace.xxxl,
+                padding: context.centered(
+                  const EdgeInsets.fromLTRB(
+                    QbSpace.page,
+                    QbSpace.sm,
+                    QbSpace.page,
+                    QbSpace.xxxl,
+                  ),
                 ),
                 children: [
                   if (cart.local.restaurantName != null)
@@ -134,11 +137,13 @@ class CartScreen extends ConsumerWidget {
           ? null
           : SafeArea(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  QbSpace.page,
-                  QbSpace.sm,
-                  QbSpace.page,
-                  QbSpace.md,
+                padding: context.centered(
+                  const EdgeInsets.fromLTRB(
+                    QbSpace.page,
+                    QbSpace.sm,
+                    QbSpace.page,
+                    QbSpace.md,
+                  ),
                 ),
                 child: PrimaryButton(
                   label: cart.syncing ? 'Updating prices…' : 'Go to checkout',

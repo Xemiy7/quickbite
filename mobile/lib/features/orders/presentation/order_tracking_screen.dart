@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/money.dart';
+import '../../../core/layout/adaptive.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/motion/motion_widgets.dart';
 import '../../../core/networking/api_exception.dart';
@@ -150,11 +151,13 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
     final status = order.status;
     final inProgress = status.progressIndex >= 0;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        QbSpace.page,
-        QbSpace.sm,
-        QbSpace.page,
-        QbSpace.xxxl,
+      padding: context.centered(
+        const EdgeInsets.fromLTRB(
+          QbSpace.page,
+          QbSpace.sm,
+          QbSpace.page,
+          QbSpace.xxxl,
+        ),
       ),
       children: [
         FadeSlideIn(

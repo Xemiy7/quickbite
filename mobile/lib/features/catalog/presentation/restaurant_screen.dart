@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/money.dart';
+import '../../../core/layout/adaptive.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/motion/motion_widgets.dart';
 import '../../../core/theme/app_theme.dart';
@@ -139,113 +140,127 @@ class _RestaurantScreenState extends ConsumerState<RestaurantScreen> {
             ),
           ),
         ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              QbSpace.page,
-              QbSpace.xl,
-              QbSpace.page,
-              QbSpace.md,
-            ),
-            child: FadeSlideIn(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+        // The photo header spans the window; the menu keeps a readable width beneath it.
+        SliverCentered(
+          maxWidth: QbLayout.browse,
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  QbSpace.page,
+                  QbSpace.xl,
+                  QbSpace.page,
+                  QbSpace.md,
+                ),
+                child: FadeSlideIn(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text(r.name, style: text.headlineSmall),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Semantics(
+                              header: true,
+                              child: Text(r.name, style: text.headlineSmall),
+                            ),
+                          ),
+                          ServiceStatusTag(status: r.serviceStatus),
+                        ],
+                      ),
+                      const SizedBox(height: QbSpace.xs),
+                      Text(
+                        '${r.cuisineLabel} · ${r.area}',
+                        style: text.bodyMedium?.copyWith(color: QbColors.muted),
+                      ),
+                      const SizedBox(height: QbSpace.md),
+                      Text(r.description, style: text.bodyMedium),
+                      const SizedBox(height: QbSpace.lg),
+                      DefaultTextStyle.merge(
+                        style: text.labelLarge!.copyWith(
+                          fontFeatures: tabularFigures,
+                        ),
+                        child: Wrap(
+                          spacing: QbSpace.lg,
+                          runSpacing: QbSpace.sm,
+                          children: [
+                            _Fact(
+                              icon: Icons.delivery_dining_rounded,
+                              label: 'Delivery ${formatNaira(r.deliveryFee)}',
+                            ),
+                            _Fact(icon: Icons.schedule_rounded, label: etaLabel(r)),
+                            if (r.minOrder > 0)
+                              _Fact(
+                                icon: Icons.shopping_basket_outlined,
+                                label: 'Minimum ${formatNaira(r.minOrder)}',
+                              ),
+                          ],
                         ),
                       ),
-                      ServiceStatusTag(status: r.serviceStatus),
+                      if (!r.isOrderable) ...[
+                        const SizedBox(height: QbSpace.lg),
+                        const _Notice(
+                          message: 'This restaurant is not taking orders right now. You can still browse the menu.',
+                        ),
+                      ],
                     ],
                   ),
-                  const SizedBox(height: QbSpace.xs),
-                  Text(
-                    '${r.cuisineLabel} · ${r.area}',
-                    style: text.bodyMedium?.copyWith(color: QbColors.muted),
-                  ),
-                  const SizedBox(height: QbSpace.md),
-                  Text(r.description, style: text.bodyMedium),
-                  const SizedBox(height: QbSpace.lg),
-                  DefaultTextStyle.merge(
-                    style: text.labelLarge!.copyWith(
-                      fontFeatures: tabularFigures,
-                    ),
-                    child: Wrap(
-                      spacing: QbSpace.lg,
-                      runSpacing: QbSpace.sm,
-                      children: [
-                        _Fact(
-                          icon: Icons.delivery_dining_rounded,
-                          label: 'Delivery ${formatNaira(r.deliveryFee)}',
-                        ),
-                        _Fact(icon: Icons.schedule_rounded, label: etaLabel(r)),
-                        if (r.minOrder > 0)
-                          _Fact(
-                            icon: Icons.shopping_basket_outlined,
-                            label: 'Minimum ${formatNaira(r.minOrder)}',
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (!r.isOrderable) ...[
-                    const SizedBox(height: QbSpace.lg),
-                    const _Notice(
-                      message: 'This restaurant is not taking orders right now. You can still browse the menu.',
-                    ),
-                  ],
-                ],
+                ),
               ),
             ),
-          ),
+            if (_categories.length > 1)
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _ChipBarDelegate(
+                  child: GlidingChips(
+                    semanticsLabel: 'Menu categories',
+                    labels: [for (final c in _categories) c.name],
+                    selected: _category,
+                    onSelected: _jumpTo,
+                  ),
+                ),
+              ),
+            if (_categories.isEmpty)
+              const SliverToBoxAdapter(
+                child: EmptyView(
+                  icon: Icons.menu_book_outlined,
+                  title: 'No dishes yet',
+                  message: 'This menu is empty for now. Check back soon.',
+                ),
+              ),
+            for (final c in _categories)
+              SliverToBoxAdapter(
+                child: Padding(
+                  key: _keyFor(c.id),
+                  padding: const EdgeInsets.fromLTRB(
+                    QbSpace.page,
+                    QbSpace.xl,
+                    QbSpace.page,
+                    0,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SectionHeader(title: c.name),
+                      // A single list on phones; two columns of dishes on wider screens.
+                      ResponsiveGrid(
+                        columns: context.gridColumns.clamp(1, 2),
+                        spacing: QbSpace.xxxl,
+                        runSpacing: 0,
+                        children: [
+                          for (final (i, item) in c.items.indexed)
+                            StaggeredEntrance(
+                              index: i,
+                              child: DishRow(dish: item),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            const SliverToBoxAdapter(child: SizedBox(height: 120)),
+          ],
         ),
-        if (_categories.length > 1)
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _ChipBarDelegate(
-              child: GlidingChips(
-                semanticsLabel: 'Menu categories',
-                labels: [for (final c in _categories) c.name],
-                selected: _category,
-                onSelected: _jumpTo,
-              ),
-            ),
-          ),
-        if (_categories.isEmpty)
-          const SliverToBoxAdapter(
-            child: EmptyView(
-              icon: Icons.menu_book_outlined,
-              title: 'No dishes yet',
-              message: 'This menu is empty for now. Check back soon.',
-            ),
-          ),
-        for (final c in _categories)
-          SliverToBoxAdapter(
-            child: Padding(
-              key: _keyFor(c.id),
-              padding: const EdgeInsets.fromLTRB(
-                QbSpace.page,
-                QbSpace.xl,
-                QbSpace.page,
-                0,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SectionHeader(title: c.name),
-                  for (final (i, item) in c.items.indexed)
-                    StaggeredEntrance(
-                      index: i,
-                      child: DishRow(dish: item),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        const SliverToBoxAdapter(child: SizedBox(height: 120)),
       ],
     );
   }
@@ -344,11 +359,13 @@ class _ViewCartBar extends ConsumerWidget {
           ? const SizedBox.shrink()
           : SafeArea(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  QbSpace.page,
-                  QbSpace.sm,
-                  QbSpace.page,
-                  QbSpace.md,
+                padding: context.centered(
+                  const EdgeInsets.fromLTRB(
+                    QbSpace.page,
+                    QbSpace.sm,
+                    QbSpace.page,
+                    QbSpace.md,
+                  ),
                 ),
                 child: PrimaryButton(
                   label: 'View cart · ${cart.itemCount} item${cart.itemCount == 1 ? '' : 's'}',

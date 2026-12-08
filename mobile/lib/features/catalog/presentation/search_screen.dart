@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/layout/adaptive.dart';
 import '../../../core/motion/motion_widgets.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/common.dart';
@@ -67,7 +68,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     Widget body;
     if (state.query.isEmpty) {
       body = ListView(
-        padding: const EdgeInsets.all(QbSpace.page),
+        padding: context.centered(const EdgeInsets.all(QbSpace.page)),
         children: [
           if (recent.isNotEmpty) ...[
             SectionHeader(
@@ -126,11 +127,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     } else {
       body = ListView(
         controller: _scroll,
-        padding: const EdgeInsets.fromLTRB(
-          QbSpace.page,
-          QbSpace.sm,
-          QbSpace.page,
-          QbSpace.xxxl,
+        padding: context.centered(
+          const EdgeInsets.fromLTRB(
+            QbSpace.page,
+            QbSpace.sm,
+            QbSpace.page,
+            QbSpace.xxxl,
+          ),
         ),
         children: [
           Semantics(

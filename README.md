@@ -1,6 +1,6 @@
 # QuickBite
 
-A motion-rich Flutter food-ordering app backed by a Node.js + MySQL API. You can discover restaurants, customise dishes, build a cart, check out with a clearly simulated payment, and track the order live.
+A motion-rich, cross-platform Flutter food-ordering app (Android, iOS, web, Windows, macOS and Linux from one codebase) backed by a Node.js + MySQL API. You can discover restaurants, customise dishes, build a cart, check out with a clearly simulated payment, and track the order live.
 
 [![CI](https://github.com/Xemiy7/quickbite/actions/workflows/ci.yml/badge.svg)](https://github.com/Xemiy7/quickbite/actions/workflows/ci.yml)
 
@@ -13,7 +13,7 @@ A motion-rich Flutter food-ordering app backed by a Node.js + MySQL API. You can
 
 ## Screenshots
 
-These are real captures of the Flutter web build running against the local API. They are mobile-sized.
+These are real captures of the Flutter web build running against the local API, at phone size.
 
 |                              Onboarding                               |                      Discover                       |                           Restaurant                            |                     Dish options                      |
 | :-------------------------------------------------------------------: | :-------------------------------------------------: | :-------------------------------------------------------------: | :---------------------------------------------------: |
@@ -23,9 +23,25 @@ These are real captures of the Flutter web build running against the local API. 
 |                         **Payment confirmed**                         |                    **Tracking**                     |                       **Tracking, later**                       |                                                       |
 |    ![Payment confirmed](docs/screenshots/09-payment-confirmed.png)    | ![Order tracking](docs/screenshots/10-tracking.png) | ![Tracking progress](docs/screenshots/11-tracking-progress.png) |                                                       |
 
+### Tablet and desktop
+
+The same app adapts to the window. Phones get a bottom navigation bar, tablets a navigation rail, and desktop windows an extended rail. Content stays at a readable width, and lists become grids.
+
+|                     Desktop: discover                      |                           Desktop: restaurants grid                           |
+| :--------------------------------------------------------: | :---------------------------------------------------------------------------: |
+| ![Desktop discover](docs/screenshots/desktop-discover.png) | ![Desktop restaurant grid](docs/screenshots/desktop-discover-restaurants.png) |
+|              **Desktop: menu in two columns**              |                               **Desktop: dish**                               |
+|  ![Desktop menu](docs/screenshots/desktop-restaurant.png)  |              ![Desktop dish](docs/screenshots/desktop-dish.png)               |
+
+|                         Tablet: navigation rail and two-column grid                          |
+| :------------------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/tablet-discover-restaurants.png" alt="Tablet layout" width="420"> |
+
 ## Features
 
-**App (Flutter: Android, iOS, web)**
+**App (Flutter: Android, iOS, web, Windows, macOS, Linux)**
+
+- **Adaptive layout.** The navigation bar, rail and extended rail switch by window size. Readable content widths and responsive grids give tablets and desktop windows a real layout, not a stretched phone screen.
 
 - **Discovery.** Home feed with the active offer, cuisines with a gliding filter, popular dishes, "order again", and full-text search.
 - **Menus.** Category chips follow the menu as you scroll. Dishes have required and optional choices, min/max rules, sold-out handling and a live price.
@@ -54,14 +70,14 @@ These are real captures of the Flutter web build running against the local API. 
 
 ## Stack
 
-| Layer    | Technology                                                                          |
-| -------- | ----------------------------------------------------------------------------------- |
-| Mobile   | Flutter 3.50 / Dart, Riverpod 3, go_router, Dio, flutter_secure_storage             |
-| API      | Node.js 20+, TypeScript, Express 5, Zod                                             |
-| Database | MySQL 8.4 via Prisma ORM and migrations                                             |
-| Realtime | Socket.IO (private room per customer), with polling as the fallback                 |
-| Tests    | Vitest + Supertest against real MySQL; flutter_test with fake repositories          |
-| CI       | GitHub Actions: API checks, and Flutter format/analyze/test plus web and APK builds |
+| Layer    | Technology                                                                                                                              |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Mobile   | Flutter 3.50 / Dart, Riverpod 3, go_router, Dio, flutter_secure_storage                                                                 |
+| API      | Node.js 20+, TypeScript, Express 5, Zod                                                                                                 |
+| Database | MySQL 8.4 via Prisma ORM and migrations                                                                                                 |
+| Realtime | Socket.IO (private room per customer), with polling as the fallback                                                                     |
+| Tests    | Vitest + Supertest against real MySQL; flutter_test with fake repositories                                                              |
+| CI       | GitHub Actions: API checks; Flutter format, analyze and test; release builds for web, Android, iOS (unsigned), Windows, macOS and Linux |
 
 ## Getting started
 
@@ -84,10 +100,14 @@ npm run dev                   # API on http://localhost:4100/api/v1
 cd mobile
 flutter pub get
 flutter run -d chrome --web-port 5180                                    # web
+flutter run -d windows                                                   # Windows desktop
+flutter run -d macos                                                     # macOS desktop
+flutter run -d linux                                                     # Linux desktop
 flutter run -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:4100   # Android emulator
+flutter run -d ios                                                       # iOS simulator
 ```
 
-See [mobile/README.md](mobile/README.md) for iOS and release notes.
+Each platform needs its usual Flutter toolchain. See [mobile/README.md](mobile/README.md) for per-platform prerequisites and release notes.
 
 ### Try it
 
@@ -105,7 +125,7 @@ npm run check                 # prettier, eslint, tsc, 96 API tests, production 
 cd mobile
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
-flutter test                  # 29 widget and unit tests
+flutter test                  # 35 widget and unit tests
 ```
 
 The API tests use a separate `quickbite_test` database and never touch development data. CI runs both suites on every push. See [docs/testing.md](docs/testing.md).
@@ -124,7 +144,7 @@ The API tests use a separate `quickbite_test` database and never touch developme
 - **Customer app only.** There is no restaurant or courier app. Order progress after payment comes from the demo simulator.
 - **One API instance.** Realtime events use an in-process bus. Scaling out would need a shared Socket.IO adapter (for example Redis).
 - **No push notifications.** Notifications are in-app only.
-- **Limited device testing.** Android is built in CI but not run on a device there. iOS is configured but not built in CI. The full flow was verified in a browser.
+- **Limited device testing.** CI builds every platform: web, an Android APK, an unsigned iOS build, and Windows, macOS and Linux desktop. The builds are not run on devices there. The full ordering flow was verified in a browser at phone size. The browsing screens (discover, menu, dish) were also checked at tablet and desktop sizes. Store signing and packaging (MSIX, DMG, AppImage, App Store, Play Store) are not set up.
 - **Fixed delivery details.** Delivery fees are fixed per restaurant, with no distance-based pricing. Delivery times are each restaurant's configured window, labelled "(est.)", not live estimates.
 
 ## Credits and license

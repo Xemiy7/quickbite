@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/format/money.dart';
+import '../../../core/layout/adaptive.dart';
 import '../../../core/networking/api_exception.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/common.dart';
@@ -150,11 +151,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         data: (list) {
           final selected = _addressId ?? _defaultAddress(list)?.id;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(
-              QbSpace.page,
-              QbSpace.sm,
-              QbSpace.page,
-              QbSpace.xxxl,
+            padding: context.centered(
+              const EdgeInsets.fromLTRB(
+                QbSpace.page,
+                QbSpace.sm,
+                QbSpace.page,
+                QbSpace.xxxl,
+              ),
             ),
             children: [
               SectionHeader(
@@ -310,11 +313,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            QbSpace.page,
-            QbSpace.sm,
-            QbSpace.page,
-            QbSpace.md,
+          padding: context.centered(
+            const EdgeInsets.fromLTRB(
+              QbSpace.page,
+              QbSpace.sm,
+              QbSpace.page,
+              QbSpace.md,
+            ),
           ),
           child: PrimaryButton(
             label: 'Place order',

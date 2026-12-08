@@ -5,7 +5,7 @@ QuickBite is two applications in one repository:
 ```
 quickbite/
   server/     Node.js + TypeScript API (Express 5, Prisma, MySQL 8.4, Socket.IO)
-  mobile/     Flutter client (Android, iOS, web)
+  mobile/     Flutter client (Android, iOS, web, Windows, macOS, Linux)
   docs/       this documentation and the screenshots
   docker/     MySQL init script (creates the separate test database)
 ```
@@ -93,7 +93,8 @@ mobile/lib/
     motion/               motion tokens and reusable motion widgets (see motion-system.md)
     networking/           ApiClient (Dio), token refresh, typed ApiException
     storage/              secure token storage, preferences
-    routing/              go_router config, auth redirects, bottom-navigation shell
+    layout/               window size classes, centred content widths, responsive grid
+    routing/              go_router config, auth redirects, adaptive navigation shell
     widgets/              shared UI: buttons, price rows, stepper, images, empty/error states
   features/<feature>/
     data/                 models + repository (the only layer that talks HTTP)
@@ -104,6 +105,15 @@ mobile/lib/
 Features: `auth`, `catalog`, `cart`, `checkout`, `orders`, `favourites`, `profile`, `notifications`.
 
 - **State**: Riverpod 3. Repositories are providers, so tests swap them for fakes.
+- **Platforms**: one codebase for Android, iOS, web, Windows, macOS and Linux. The only platform-specific Dart is the macOS keychain option in `token_store.dart`. The other differences live in the runner projects:
+  - App names and window titles.
+  - The macOS sandbox network entitlement, and local-only HTTP on iOS and macOS.
+  - Cleartext HTTP in Android debug builds only.
+- **Adaptive layout** (`core/layout/adaptive.dart`): window size classes choose the navigation.
+  - Compact windows get a bottom bar, medium windows a rail with labels, and expanded windows an extended rail with the brand.
+  - The shell narrows the `MediaQuery` width beside the rail, so screens size themselves to the space they actually have.
+  - Screens centre content by padding rather than by narrowing the scroll view, so the whole window scrolls with a mouse wheel.
+  - Restaurant lists and menus become grids on wide windows.
 - **Routing**: go_router 18 with a `StatefulShellRoute` for the five tabs:
   - The tabs are Discover, Search, Orders, Saved and Profile.
   - Protected routes redirect to `/sign-in?from=…`.

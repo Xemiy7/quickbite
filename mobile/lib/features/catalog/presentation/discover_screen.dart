@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/layout/adaptive.dart';
 import '../../../core/motion/motion_widgets.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/brand_mark.dart';
@@ -51,153 +52,161 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    QbSpace.page,
-                    QbSpace.md,
-                    QbSpace.sm,
-                    0,
-                  ),
-                  child: Row(
-                    children: [
-                      const QbLogoMark(size: 36),
-                      const SizedBox(width: QbSpace.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              user == null ? 'Hello there' : 'Hello, ${user.firstName}',
-                              style: text.titleMedium,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Row(
+              SliverCentered(
+                maxWidth: QbLayout.browse,
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        QbSpace.page,
+                        QbSpace.md,
+                        QbSpace.sm,
+                        0,
+                      ),
+                      child: Row(
+                        children: [
+                          // On wider windows the navigation rail already carries the brand.
+                          if (context.windowClass == WindowClass.compact) ...[
+                            const QbLogoMark(size: 36),
+                            const SizedBox(width: QbSpace.md),
+                          ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(
-                                  Icons.place_outlined,
-                                  size: 14,
-                                  color: QbColors.muted,
+                                Text(
+                                  user == null ? 'Hello there' : 'Hello, ${user.firstName}',
+                                  style: text.titleMedium,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                const SizedBox(width: 2),
-                                Flexible(
-                                  child: Text(
-                                    'Delivering across Lagos',
-                                    style: text.bodySmall?.copyWith(color: QbColors.muted),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.place_outlined,
+                                      size: 14,
+                                      color: QbColors.muted,
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Flexible(
+                                      child: Text(
+                                        'Delivering across Lagos',
+                                        style: text.bodySmall?.copyWith(color: QbColors.muted),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          const CartButton(),
+                        ],
+                      ),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        QbSpace.page,
+                        QbSpace.lg,
+                        QbSpace.page,
+                        0,
+                      ),
+                      child: _SearchEntry(onTap: () => context.go('/search')),
+                    ),
+                  ),
+                  ...feed.when(
+                    skipLoadingOnRefresh: true,
+                    loading: () => const [
+                      SliverToBoxAdapter(child: _FeedSkeleton()),
+                    ],
+                    error: (e, _) => [
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: ErrorView(
+                          error: e,
+                          onRetry: () => ref.invalidate(homeFeedProvider),
+                        ),
+                      ),
+                    ],
+                    data: (home) => [
+                      if (home.offer != null)
+                        SliverToBoxAdapter(
+                          child: StaggeredEntrance(
+                            index: 0,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                QbSpace.page,
+                                QbSpace.xl,
+                                QbSpace.page,
+                                0,
+                              ),
+                              child: _OfferBanner(offer: home.offer!),
+                            ),
+                          ),
+                        ),
+                      if (home.recentlyOrdered.isNotEmpty)
+                        _rail(
+                          context,
+                          'Order again',
+                          'From your recent orders',
+                          home.recentlyOrdered,
+                          'recent',
+                          1,
+                        ),
+                      if (home.popular.isNotEmpty)
+                        _rail(
+                          context,
+                          'Popular right now',
+                          'Most ordered dishes this week',
+                          home.popular,
+                          'popular',
+                          2,
+                        ),
+                      SliverToBoxAdapter(
+                        child: StaggeredEntrance(
+                          index: 3,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: QbSpace.xxl),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: QbSpace.page,
+                                  ),
+                                  child: SectionHeader(title: 'Restaurants'),
+                                ),
+                                const SizedBox(height: QbSpace.md),
+                                GlidingChips(
+                                  semanticsLabel: 'Filter by cuisine',
+                                  labels: [
+                                    'All',
+                                    for (final c in home.cuisines) c.name,
+                                  ],
+                                  selected: _cuisine == null
+                                      ? 0
+                                      : 1 +
+                                            home.cuisines.indexWhere(
+                                              (c) => c.slug == _cuisine,
+                                            ),
+                                  onSelected: (i) => setState(
+                                    () => _cuisine = i == 0 ? null : home.cuisines[i - 1].slug,
                                   ),
                                 ),
                               ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
-                      const CartButton(),
+                      _RestaurantList(cuisine: _cuisine),
                     ],
                   ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    QbSpace.page,
-                    QbSpace.lg,
-                    QbSpace.page,
-                    0,
-                  ),
-                  child: _SearchEntry(onTap: () => context.go('/search')),
-                ),
-              ),
-              ...feed.when(
-                skipLoadingOnRefresh: true,
-                loading: () => const [
-                  SliverToBoxAdapter(child: _FeedSkeleton()),
-                ],
-                error: (e, _) => [
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: ErrorView(
-                      error: e,
-                      onRetry: () => ref.invalidate(homeFeedProvider),
-                    ),
-                  ),
-                ],
-                data: (home) => [
-                  if (home.offer != null)
-                    SliverToBoxAdapter(
-                      child: StaggeredEntrance(
-                        index: 0,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            QbSpace.page,
-                            QbSpace.xl,
-                            QbSpace.page,
-                            0,
-                          ),
-                          child: _OfferBanner(offer: home.offer!),
-                        ),
-                      ),
-                    ),
-                  if (home.recentlyOrdered.isNotEmpty)
-                    _rail(
-                      context,
-                      'Order again',
-                      'From your recent orders',
-                      home.recentlyOrdered,
-                      'recent',
-                      1,
-                    ),
-                  if (home.popular.isNotEmpty)
-                    _rail(
-                      context,
-                      'Popular right now',
-                      'Most ordered dishes this week',
-                      home.popular,
-                      'popular',
-                      2,
-                    ),
-                  SliverToBoxAdapter(
-                    child: StaggeredEntrance(
-                      index: 3,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: QbSpace.xxl),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: QbSpace.page,
-                              ),
-                              child: SectionHeader(title: 'Restaurants'),
-                            ),
-                            const SizedBox(height: QbSpace.md),
-                            GlidingChips(
-                              semanticsLabel: 'Filter by cuisine',
-                              labels: [
-                                'All',
-                                for (final c in home.cuisines) c.name,
-                              ],
-                              selected: _cuisine == null
-                                  ? 0
-                                  : 1 +
-                                        home.cuisines.indexWhere(
-                                          (c) => c.slug == _cuisine,
-                                        ),
-                              onSelected: (i) => setState(
-                                () => _cuisine = i == 0 ? null : home.cuisines[i - 1].slug,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  _RestaurantList(cuisine: _cuisine),
+                  const SliverToBoxAdapter(child: SizedBox(height: QbSpace.xxxl)),
                 ],
               ),
-              const SliverToBoxAdapter(child: SizedBox(height: QbSpace.xxxl)),
             ],
           ),
         ),
@@ -387,13 +396,20 @@ class _RestaurantList extends ConsumerWidget {
                 QbSpace.page,
                 0,
               ),
-              sliver: SliverList.separated(
-                itemCount: page.items.length,
-                separatorBuilder: (_, _) => const SizedBox(height: QbSpace.lg),
-                itemBuilder: (context, i) => StaggeredEntrance(
-                  key: ValueKey('${cuisine ?? 'all'}-${page.items[i].id}'),
-                  index: i,
-                  child: RestaurantCardView(restaurant: page.items[i]),
+              // One column on phones; a grid of cards on tablets and desktop windows.
+              sliver: SliverToBoxAdapter(
+                child: ResponsiveGrid(
+                  columns: context.gridColumns,
+                  spacing: QbSpace.lg,
+                  runSpacing: QbSpace.lg,
+                  children: [
+                    for (final (i, r) in page.items.indexed)
+                      StaggeredEntrance(
+                        key: ValueKey('${cuisine ?? 'all'}-${r.id}'),
+                        index: i,
+                        child: RestaurantCardView(restaurant: r),
+                      ),
+                  ],
                 ),
               ),
             ),

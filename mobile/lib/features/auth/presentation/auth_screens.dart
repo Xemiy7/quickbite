@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/layout/adaptive.dart';
 import '../../../core/motion/motion_widgets.dart';
 import '../../../core/networking/api_exception.dart';
 import '../../../core/theme/tokens.dart';
@@ -75,11 +76,13 @@ class _AuthScaffold extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                QbSpace.page,
-                0,
-                QbSpace.page,
-                QbSpace.xxxl,
+              padding: context.centered(
+                const EdgeInsets.fromLTRB(
+                  QbSpace.page,
+                  0,
+                  QbSpace.page,
+                  QbSpace.xxxl,
+                ),
               ),
               children: [
                 const FadeSlideIn(

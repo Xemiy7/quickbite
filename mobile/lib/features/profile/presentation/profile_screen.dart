@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/layout/adaptive.dart';
 import '../../../core/networking/api_exception.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/tokens.dart';
@@ -36,11 +37,13 @@ class ProfileScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Profile')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          QbSpace.page,
-          QbSpace.sm,
-          QbSpace.page,
-          QbSpace.xxxl,
+        padding: context.centered(
+          const EdgeInsets.fromLTRB(
+            QbSpace.page,
+            QbSpace.sm,
+            QbSpace.page,
+            QbSpace.xxxl,
+          ),
         ),
         children: [
           Row(

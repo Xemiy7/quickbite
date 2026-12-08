@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/money.dart';
+import '../../../core/layout/adaptive.dart';
 import '../../../core/motion/cart_flight.dart';
 import '../../../core/motion/motion_widgets.dart';
 import '../../../core/theme/tokens.dart';
@@ -296,11 +297,13 @@ class _DishViewState extends ConsumerState<_DishView> {
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(
-              QbSpace.page,
-              QbSpace.xl,
-              QbSpace.page,
-              QbSpace.xxxl,
+            padding: context.centered(
+              const EdgeInsets.fromLTRB(
+                QbSpace.page,
+                QbSpace.xl,
+                QbSpace.page,
+                QbSpace.xxxl,
+              ),
             ),
             sliver: SliverList.list(
               children: [
@@ -384,11 +387,13 @@ class _DishViewState extends ConsumerState<_DishView> {
       ),
       bottomNavigationBar: SafeArea(
         child: Container(
-          padding: const EdgeInsets.fromLTRB(
-            QbSpace.page,
-            QbSpace.md,
-            QbSpace.page,
-            QbSpace.md,
+          padding: context.centered(
+            const EdgeInsets.fromLTRB(
+              QbSpace.page,
+              QbSpace.md,
+              QbSpace.page,
+              QbSpace.md,
+            ),
           ),
           decoration: const BoxDecoration(
             color: QbColors.surface,

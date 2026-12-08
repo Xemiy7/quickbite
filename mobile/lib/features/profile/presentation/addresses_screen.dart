@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/layout/adaptive.dart';
 import '../../../core/networking/api_exception.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/common.dart';
@@ -68,11 +69,13 @@ class AddressesScreen extends ConsumerWidget {
                 message: 'Add one now so checkout is quicker.',
               )
             : ListView.separated(
-                padding: const EdgeInsets.fromLTRB(
-                  QbSpace.page,
-                  QbSpace.sm,
-                  QbSpace.page,
-                  96,
+                padding: context.centered(
+                  const EdgeInsets.fromLTRB(
+                    QbSpace.page,
+                    QbSpace.sm,
+                    QbSpace.page,
+                    96,
+                  ),
                 ),
                 itemCount: list.length,
                 separatorBuilder: (_, _) => const Divider(),

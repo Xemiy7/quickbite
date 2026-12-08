@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/money.dart';
+import '../../../core/layout/adaptive.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/motion/success_mark.dart';
 import '../../../core/networking/api_exception.dart';
@@ -181,7 +182,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       case _Phase.choose:
         final session = _session!;
         return ListView(
-          padding: const EdgeInsets.all(QbSpace.page),
+          padding: context.centered(const EdgeInsets.all(QbSpace.page)),
           children: [
             Container(
               padding: const EdgeInsets.all(QbSpace.xl),

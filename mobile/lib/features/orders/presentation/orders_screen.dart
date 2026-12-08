@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/money.dart';
+import '../../../core/layout/adaptive.dart';
 import '../../../core/motion/motion_widgets.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_image.dart';
@@ -82,7 +83,7 @@ class _OrderList extends ConsumerWidget {
                 ],
               )
             : ListView.separated(
-                padding: const EdgeInsets.all(QbSpace.page),
+                padding: context.centered(const EdgeInsets.all(QbSpace.page)),
                 itemCount: page.items.length,
                 separatorBuilder: (_, _) => const SizedBox(height: QbSpace.md),
                 itemBuilder: (context, i) => StaggeredEntrance(

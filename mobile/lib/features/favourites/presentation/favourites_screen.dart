@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/layout/adaptive.dart';
 import '../../../core/motion/motion_widgets.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/common.dart';
@@ -47,11 +48,13 @@ class FavouritesScreen extends ConsumerWidget {
                   ],
                 )
               : ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    QbSpace.page,
-                    QbSpace.sm,
-                    QbSpace.page,
-                    QbSpace.xxxl,
+                  padding: context.centered(
+                    const EdgeInsets.fromLTRB(
+                      QbSpace.page,
+                      QbSpace.sm,
+                      QbSpace.page,
+                      QbSpace.xxxl,
+                    ),
                   ),
                   children: [
                     if (f.restaurants.isNotEmpty) ...[

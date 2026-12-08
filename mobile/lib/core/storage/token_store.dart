@@ -7,7 +7,8 @@ class AuthTokens {
   final String refreshToken;
 }
 
-/// Where session tokens live. The app uses platform secure storage (Keychain / Android Keystore);
+/// Where session tokens live. The app uses platform secure storage (Keychain, Android Keystore,
+/// Windows Credential Manager, libsecret on Linux);
 /// tests use [MemoryTokenStore].
 abstract class TokenStore {
   Future<AuthTokens?> read();
@@ -16,7 +17,12 @@ abstract class TokenStore {
 }
 
 class SecureTokenStore implements TokenStore {
-  SecureTokenStore([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
+  SecureTokenStore([FlutterSecureStorage? storage])
+    : _storage = storage ?? const FlutterSecureStorage(mOptions: _macOs);
+
+  /// The file-based login keychain works in an unsigned or ad-hoc signed build. The data
+  /// protection keychain would need a Keychain Sharing entitlement and a team id.
+  static const _macOs = MacOsOptions(usesDataProtectionKeychain: false);
 
   final FlutterSecureStorage _storage;
   static const _access = 'qb.accessToken';

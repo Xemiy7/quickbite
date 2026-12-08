@@ -583,7 +583,7 @@ export const RESTAURANTS: SeedRestaurant[] = [
 
 export const PROMO = {
   code: 'WELCOME10',
-  description: '10% off orders over NGN 5,000 (up to NGN 2,000). Demo offer.',
+  description: '10% off orders over ₦5,000, up to ₦2,000 off. Demo offer.',
   percentOffBps: 1000,
   maxDiscount: '2000.00',
   minSubtotal: '5000.00',

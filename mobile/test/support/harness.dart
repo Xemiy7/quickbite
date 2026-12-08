@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:quickbite/core/motion/motion.dart';
 import 'package:quickbite/core/networking/api_exception.dart';
@@ -170,7 +172,9 @@ class TestApp {
   /// Motion is reduced by default so tests are deterministic; pass `reduceMotion: false` to test it.
   Future<void> pump(
     WidgetTester tester,
-    Widget child, {
+    Widget? child, {
+    GoRouter? router,
+    List<Override> overrides = const [],
     bool reduceMotion = true,
     Size size = const Size(420, 900),
   }) async {
@@ -189,6 +193,7 @@ class TestApp {
         authRepositoryProvider.overrideWithValue(auth),
         catalogRepositoryProvider.overrideWithValue(catalog),
         cartRepositoryProvider.overrideWithValue(cart),
+        ...overrides,
       ],
     );
     addTearDown(container.dispose);
@@ -196,10 +201,16 @@ class TestApp {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(
-          theme: buildQuickBiteTheme(),
-          home: MotionScope(userPrefersReduced: reduceMotion, child: child),
-        ),
+        child: router == null
+            ? MaterialApp(
+                theme: buildQuickBiteTheme(),
+                home: MotionScope(userPrefersReduced: reduceMotion, child: child!),
+              )
+            : MaterialApp.router(
+                theme: buildQuickBiteTheme(),
+                routerConfig: router,
+                builder: (context, page) => MotionScope(userPrefersReduced: reduceMotion, child: page!),
+              ),
       ),
     );
     await tester.pump();

@@ -21,13 +21,9 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    // No horizontal padding: the screen's own page padding lines the header up with its content.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        QbSpace.page,
-        QbSpace.xxl,
-        QbSpace.page,
-        QbSpace.md,
-      ),
+      padding: const EdgeInsets.only(top: QbSpace.sm),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [

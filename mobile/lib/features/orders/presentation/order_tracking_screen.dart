@@ -15,6 +15,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../cart/application/cart_controller.dart';
 import '../application/order_providers.dart';
 import '../data/order_models.dart';
+import '../data/order_updates.dart';
 import 'order_status_tag.dart';
 
 /// Live order status. Updates arrive over Socket.IO; a 10-second poll keeps the screen correct
@@ -33,13 +34,16 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
   static const pollEvery = Duration(seconds: 10);
 
   StreamSubscription<Object?>? _pushes;
+  ProviderSubscription<OrderUpdates>? _updates;
   Timer? _poll;
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
-    final updates = ref.read(orderUpdatesProvider);
+    // listenManual (not read) keeps the auto-disposed socket provider alive while this screen is open.
+    _updates = ref.listenManual(orderUpdatesProvider, (_, _) {});
+    final updates = _updates!.read();
     _pushes = updates.stream.where((p) => p.orderId == widget.orderId).listen((_) => _reload());
     unawaited(updates.connect());
     _poll = Timer.periodic(pollEvery, (_) {
@@ -52,6 +56,7 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
   void dispose() {
     _poll?.cancel();
     unawaited(_pushes?.cancel());
+    _updates?.close();
     super.dispose();
   }
 
@@ -297,7 +302,10 @@ class _ProgressBar extends StatelessWidget {
                 tween: Tween(end: fraction),
                 duration: context.motion(QbDurations.celebration),
                 curve: QbCurves.emphasized,
+                // Full bar height, growing from the start edge.
                 builder: (context, v, _) => FractionallySizedBox(
+                  alignment: AlignmentDirectional.centerStart,
+                  heightFactor: 1,
                   widthFactor: v.clamp(0, 1),
                   child: const DecoratedBox(
                     decoration: BoxDecoration(gradient: QbColors.brandGradient),

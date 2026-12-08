@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,6 +28,23 @@ String? validateNewPassword(String? v) {
     return 'Use at least one letter and one number.';
   }
   return null;
+}
+
+/// Leaves the sign-in or register screen after success.
+///
+/// Pushed over another screen (the cart's checkout button, a heart): pop with `true` so the caller
+/// carries on with what the customer was doing. Reached with `go` (onboarding, a redirected deep
+/// link): the router's redirect normally moves on by itself; if not, go to [from].
+void leaveAfterAuth(BuildContext context, String? from) {
+  if (!context.mounted) return;
+  final router = GoRouter.maybeOf(context);
+  if (router == null) {
+    unawaited(Navigator.maybePop(context, true));
+  } else if (router.canPop()) {
+    router.pop(true);
+  } else {
+    router.go(from != null && from.startsWith('/') ? from : '/discover');
+  }
 }
 
 /// Shared layout for the sign-in and register forms.
@@ -168,7 +187,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     });
     try {
       await ref.read(authControllerProvider.notifier).signIn(_email.text.trim(), _password.text);
-      // The router redirects to `from` (or Discover) now that the customer is signed in.
+      if (mounted) leaveAfterAuth(context, widget.from);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -275,6 +294,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     });
     try {
       await ref.read(authControllerProvider.notifier).register(_name.text.trim(), _email.text.trim(), _password.text);
+      if (mounted) leaveAfterAuth(context, widget.from);
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {

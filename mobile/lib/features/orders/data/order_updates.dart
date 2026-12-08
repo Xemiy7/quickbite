@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
 import '../../../core/config/app_config.dart';
@@ -23,10 +25,17 @@ class OrderUpdates {
 
   Stream<OrderStatusPush> get stream => _controller.stream;
 
+  bool _disposed = false;
+
+  /// Whether a socket is open (or opening). For tests.
+  @visibleForTesting
+  bool get hasSocket => _socket != null;
+
   Future<void> connect() async {
-    if (_socket != null) return;
+    if (_socket != null || _disposed) return;
     final tokens = await _tokens.read();
-    if (tokens == null) return;
+    // The screen may have closed while the token was being read: never open an orphaned socket.
+    if (tokens == null || _disposed || _socket != null) return;
     final socket = io.io(
       AppConfig.apiBaseUrl,
       io.OptionBuilder()
@@ -37,7 +46,7 @@ class OrderUpdates {
           .build(),
     );
     socket.on('order:status', (dynamic data) {
-      if (data is Map) {
+      if (data is Map && !_controller.isClosed) {
         _controller.add(
           OrderStatusPush(
             orderId: '${data['orderId']}',
@@ -51,6 +60,7 @@ class OrderUpdates {
   }
 
   void dispose() {
+    _disposed = true;
     _socket?.dispose();
     _socket = null;
     unawaited(_controller.close());

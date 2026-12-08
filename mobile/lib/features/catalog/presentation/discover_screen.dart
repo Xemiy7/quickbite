@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/format/money.dart';
 import '../../../core/motion/motion_widgets.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/brand_mark.dart';
@@ -312,7 +311,7 @@ class _OfferBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: QbSpace.xs),
                 Text(
-                  '${offer.description} Up to ${formatNaira(offer.maxDiscount)}.',
+                  offer.description,
                   style: text.bodyMedium?.copyWith(
                     color: QbColors.charcoalSoft,
                   ),

@@ -263,10 +263,8 @@ class DishRow extends StatelessWidget {
         child: Opacity(
           opacity: soldOut ? 0.55 : 1,
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: QbSpace.page,
-              vertical: QbSpace.md,
-            ),
+            // Vertical only: the list's page padding aligns rows with their section header.
+            padding: const EdgeInsets.symmetric(vertical: QbSpace.md),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

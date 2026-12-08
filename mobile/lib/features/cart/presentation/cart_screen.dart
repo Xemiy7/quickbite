@@ -11,6 +11,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_image.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../auth/application/auth_controller.dart';
 import '../application/cart_controller.dart';
 import '../data/cart_models.dart';
 
@@ -142,7 +143,7 @@ class CartScreen extends ConsumerWidget {
                 child: PrimaryButton(
                   label: cart.syncing ? 'Updating prices…' : 'Go to checkout',
                   icon: Icons.lock_outline_rounded,
-                  onPressed: cart.canCheckout ? () => context.push('/checkout') : null,
+                  onPressed: cart.canCheckout ? () => _goToCheckout(context, ref) : null,
                   trailing: cart.server == null
                       ? null
                       : AnimatedNumberText(
@@ -154,6 +155,15 @@ class CartScreen extends ConsumerWidget {
             ),
     );
   }
+}
+
+/// Checkout needs an account: sign in first (over the cart), then continue straight to checkout.
+Future<void> _goToCheckout(BuildContext context, WidgetRef ref) async {
+  if (ref.read(currentUserProvider) == null) {
+    final signedIn = await context.push<bool>('/sign-in?from=${Uri.encodeComponent('/checkout')}');
+    if (signedIn != true || !context.mounted) return;
+  }
+  unawaited(context.push('/checkout'));
 }
 
 class _CartLineTile extends StatelessWidget {

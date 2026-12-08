@@ -33,11 +33,9 @@ class _HeartButtonState extends ConsumerState<HeartButton> {
 
   Future<void> _toggle() async {
     if (ref.read(currentUserProvider) == null) {
-      unawaited(
-        context.push(
-          '/sign-in?from=${Uri.encodeComponent(GoRouterState.of(context).uri.toString())}',
-        ),
-      );
+      // Saving needs an account. After signing in the hearts reload with the account's saved items,
+      // so the customer taps again rather than us toggling against a list that is still loading.
+      unawaited(context.push<bool>('/sign-in'));
       return;
     }
     setState(() => _pop = true);
